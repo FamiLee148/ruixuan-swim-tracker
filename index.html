@@ -1651,7 +1651,9 @@
       // ==========================================================================
 
       const handleFilesSelected = (fileList) => {
-        const validFiles = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+        const validFiles = Array.from(fileList).filter(
+          (f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(f.name || '')
+        );
         if (validFiles.length === 0) {
           setFormError('Please select valid screenshot image files (JPG, PNG, or WebP).');
           return;
@@ -2835,6 +2837,130 @@ Return ONLY a valid JSON array of objects with these exact keys:
                             <Icons.Key className="w-3.5 h-3.5" />
                             <span>{geminiApiKey ? 'API Key Saved' : 'Set Gemini API Key'}</span>
                           </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {extractionEngine === 'gemini' && showApiKeyInput && (
+                      <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div className="flex-1">
+                          <label className="block text-[11px] font-semibold text-amber-200 mb-1">
+                            Google AI Studio Gemini API Key (Stored locally in your browser)
+                          </label>
+                          <input
+                            type="password"
+                            value={geminiApiKey}
+                            onChange={(e) => setGeminiApiKey(e.target.value)}
+                            placeholder="AIzaSy..."
+                            className="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-xs text-white font-mono focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowApiKeyInput(false)}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold self-end cursor-pointer"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDraggingOver(true);
+                      }}
+                      onDragLeave={() => setIsDraggingOver(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDraggingOver(false);
+                        if (e.dataTransfer?.files) handleFilesSelected(e.dataTransfer.files);
+                      }}
+                      className={`relative border-2 border-dashed rounded-2xl p-5 text-center transition ${
+                        isDraggingOver
+                          ? 'border-teal-400 bg-teal-500/10'
+                          : 'border-slate-700 hover:border-teal-500/50 bg-slate-950/50'
+                      }`}
+                    >
+                      <input
+                        id="screenshot-file-input"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => {
+                          if (e.target.files) handleFilesSelected(e.target.files);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                      <label
+                        htmlFor="screenshot-file-input"
+                        className="flex flex-col items-center justify-center cursor-pointer py-2"
+                      >
+                        <Icons.Upload className="w-8 h-8 text-teal-400 mb-2" />
+                        <span className="text-sm font-semibold text-white">
+                          Click to upload or drag &amp; drop Meet Mobile / RDP Tracker screenshots
+                        </span>
+                        <span className="text-xs text-slate-400 mt-1">
+                          Supports single or multiple JPG, PNG, or WebP screenshots at once
+                        </span>
+                        <span className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold border border-slate-700">
+                          <Icons.ImageIcon className="w-3.5 h-3.5" />
+                          <span>Choose Screenshot(s)</span>
+                        </span>
+                      </label>
+
+                      {uploadedImages.length > 0 && (
+                        <div className="mt-4 pt-4 border-t border-slate-800 space-y-3 text-left">
+                          <div className="flex flex-wrap gap-2.5">
+                            {uploadedImages.map((img) => (
+                              <div
+                                key={img.id}
+                                className="relative group w-20 h-24 rounded-xl overflow-hidden border border-slate-700 bg-slate-900"
+                              >
+                                <img
+                                  src={img.previewUrl}
+                                  alt={img.name}
+                                  className="w-full h-full object-cover"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeUploadedImage(img.id)}
+                                  className="absolute top-1 right-1 p-1 rounded-full bg-slate-950/85 text-rose-400 hover:text-rose-300 cursor-pointer"
+                                  title="Remove image"
+                                >
+                                  <Icons.X className="w-3 h-3" />
+                                </button>
+                                <div className="absolute bottom-0 inset-x-0 bg-slate-950/80 px-1.5 py-0.5 text-[9px] text-slate-300 truncate">
+                                  {img.name}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <span className="text-xs text-slate-400">
+                              {uploadedImages.length} screenshot(s) ready to scan
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isScanning}
+                              onClick={runScreenshotExtraction}
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 shadow-lg shadow-teal-500/20 transition cursor-pointer"
+                            >
+                              {isScanning ? (
+                                <>
+                                  <Icons.Loader2 className="w-4 h-4 animate-spin" />
+                                  <span>{scanProgressText || 'Scanning...'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Icons.Sparkles className="w-4 h-4" />
+                                  <span>Extract Results from Screenshot(s)</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
