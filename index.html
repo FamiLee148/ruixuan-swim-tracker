@@ -1399,10 +1399,10 @@
           return;
         }
 
-        const owner = ghConfig.owner.trim();
-        const repo = ghConfig.repo.trim();
-        const branch = ghConfig.branch.trim() || 'main';
-        const token = ghConfig.token.trim();
+        const owner = ghConfig.owner.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/.*$/, '');
+        const repo = ghConfig.repo.trim().replace(/^https?:\/\/github\.com\/[^/]+\//i, '').replace(/\.git$/i, '').replace(/\//g, '');
+        let branch = ghConfig.branch.trim() || 'main';
+        const token = ghConfig.token.trim().replace(/\s+/g, '');
 
         if (!owner || !repo || !token) {
           setIsShareModalOpen(true);
@@ -1412,13 +1412,39 @@
 
         setIsPublishing(true);
         try {
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json`;
           const headers = {
             Accept: 'application/vnd.github+json',
             Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28',
           };
 
+          // 1. Verify token & repository write access first
+          const repoRes = await fetch(
+            `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+            { method: 'GET', headers }
+          );
+
+          if (repoRes.status === 401) {
+            throw new Error('Invalid or expired GitHub token (401). Please generate a fresh token and paste it again.');
+          }
+          if (repoRes.status === 404) {
+            throw new Error(`Repository "${owner}/${repo}" was not found. Double-check your GitHub Username and Repository Name.`);
+          }
+          if (repoRes.ok) {
+            const repoInfo = await repoRes.json();
+            if (repoInfo.default_branch && branch === 'main' && repoInfo.default_branch !== 'main') {
+              branch = repoInfo.default_branch;
+              setGhConfig((prev) => ({ ...prev, branch }));
+            }
+            if (repoInfo.permissions && repoInfo.permissions.push === false) {
+              throw new Error(
+                `Your token only has READ-ONLY access to "${owner}/${repo}". Easiest fix: create a Classic Token (Settings → Developer settings → Personal access tokens → Tokens (classic)) with the "repo" checkbox ticked.`
+              );
+            }
+          }
+
+          // 2. Check if data.json already exists to obtain its SHA
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json`;
           let existingSha = null;
           const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
             method: 'GET',
@@ -1430,9 +1456,10 @@
             existingSha = existingFile.sha;
           } else if (getRes.status !== 404) {
             const errBody = await getRes.json().catch(() => ({}));
-            throw new Error(errBody.message || `GitHub read error (${getRes.status}). Check repo name & token.`);
+            throw new Error(errBody.message || `GitHub read error (${getRes.status}). Check branch name "${branch}" & token permissions.`);
           }
 
+          // 3. Commit updated data.json to GitHub
           const nowIso = new Date().toISOString();
           const payload = {
             version: 2,
@@ -1450,16 +1477,19 @@
 
           const putRes = await fetch(apiUrl, {
             method: 'PUT',
-            headers,
+            headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify(putBody),
           });
 
           if (!putRes.ok) {
             const errBody = await putRes.json().catch(() => ({}));
-            throw new Error(
-              errBody.message ||
-                `GitHub publish failed (${putRes.status}). Ensure your token has "Contents: Read and write" access.`
-            );
+            const rawMsg = errBody.message || `GitHub publish failed (${putRes.status})`;
+            if (putRes.status === 403 || /not accessible/i.test(rawMsg)) {
+              throw new Error(
+                `${rawMsg}. Fix: Use a Classic Token ("Tokens (classic)" with the "repo" box checked), OR on a Fine-grained token ensure Repository access is NOT "Public repositories (read-only)" and "Contents" is set to "Read and write".`
+              );
+            }
+            throw new Error(rawMsg);
           }
 
           try {
@@ -1477,6 +1507,26 @@
         } finally {
           setIsPublishing(false);
         }
+      };
+
+      const handleDownloadDataJson = () => {
+        const nowIso = new Date().toISOString();
+        const payload = {
+          version: 2,
+          updatedAt: nowIso,
+          sharedRaces,
+          standards,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'data.json';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded data.json — upload it to your GitHub repo to update everyone!');
       };
 
       const handleLockGuestMode = () => {
@@ -3687,10 +3737,10 @@ Return ONLY a valid JSON array of objects with these exact keys:
 
                     {showGhHelp && (
                       <ol className="text-[11px] text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5 list-decimal list-inside">
-                        <li>Open <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
-                        <li>Click <strong>Generate new token</strong>, choose <strong>Only select repositories</strong>, and select your tracker repo.</li>
-                        <li>Under <strong>Repository permissions → Contents</strong>, set access to <strong>Read and write</strong>.</li>
-                        <li>Generate &amp; paste the token below (saved only on this device).</li>
+                        <li><strong>Easiest (Recommended):</strong> Open <strong>GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)</strong>.</li>
+                        <li>Click <strong>Generate new token (classic)</strong>, tick the <strong><code>repo</code></strong> checkbox, and click <strong>Generate token</strong>.</li>
+                        <li>Paste the <code>ghp_...</code> token below (saved only on this device).</li>
+                        <li><em>Using Fine-grained instead?</em> Make sure Repository access is <strong>Only select repositories</strong> (not &ldquo;Public repositories&rdquo;) and <strong>Repository permissions → Contents</strong> is <strong>Read and write</strong>.</li>
                       </ol>
                     )}
 
@@ -3736,29 +3786,40 @@ Return ONLY a valid JSON array of objects with these exact keys:
 
                     <div>
                       <label className="block text-[10px] font-semibold text-slate-400 mb-1">
-                        GitHub Personal Access Token (Stored only in your browser)
+                        GitHub Personal Access Token (Classic <code>ghp_...</code> recommended)
                       </label>
                       <input
                         type="password"
                         value={ghConfig.token}
                         onChange={(e) => setGhConfig({ ...ghConfig, token: e.target.value })}
-                        placeholder="github_pat_..."
+                        placeholder="ghp_... or github_pat_..."
                         className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-emerald-500/40 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
                       />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await loadPublishedDataJson(true);
-                          showToast(ok ? 'Loaded latest published records from GitHub!' : 'No published data.json found yet.');
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
-                      >
-                        <Icons.RefreshCw className="w-3.5 h-3.5" />
-                        <span>Pull Latest</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await loadPublishedDataJson(true);
+                            showToast(ok ? 'Loaded latest published records from GitHub!' : 'No published data.json found yet.');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
+                        >
+                          <Icons.RefreshCw className="w-3.5 h-3.5" />
+                          <span>Pull Latest</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleDownloadDataJson}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold border border-slate-700 cursor-pointer"
+                          title="Download data.json to upload manually on GitHub without a token"
+                        >
+                          <Icons.Download className="w-3.5 h-3.5" />
+                          <span>Download data.json</span>
+                        </button>
+                      </div>
 
                       <button
                         type="button"
