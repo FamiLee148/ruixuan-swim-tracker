@@ -417,6 +417,31 @@
           }
         />
       ),
+      CloudUpload: (p) => (
+        <Icon
+          {...p}
+          path={
+            <>
+              <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+              <path d="M12 12v9" />
+              <path d="m16 16-4-4-4 4" />
+            </>
+          }
+        />
+      ),
+      RefreshCw: (p) => (
+        <Icon
+          {...p}
+          path={
+            <>
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+              <path d="M8 16H3v5" />
+            </>
+          }
+        />
+      ),
     };
 
     const DEFAULT_FAMILY_PIN = '2026';
@@ -607,6 +632,26 @@
     const STORAGE_KEY_PIN = 'ruixuan_swim_tracker_pin_v1';
     const STORAGE_KEY_GEMINI = 'ruixuan_swim_tracker_gemini_key_v1';
     const STORAGE_KEY_GEMINI_MODEL = 'ruixuan_swim_tracker_gemini_model_v1';
+    const STORAGE_KEY_GH_CONFIG = 'ruixuan_swim_tracker_gh_config_v1';
+    const STORAGE_KEY_LOCAL_UPDATED = 'ruixuan_swim_tracker_local_updated_v1';
+    const STORAGE_KEY_LAST_PUBLISHED = 'ruixuan_swim_tracker_last_published_v1';
+
+    function detectGitHubRepoFromUrl() {
+      try {
+        const host = window.location.hostname || '';
+        const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+        if (host.endsWith('.github.io')) {
+          const owner = host.replace(/\.github\.io$/i, '');
+          const repo = pathParts.length > 0 ? pathParts[0] : `${owner}.github.io`;
+          return { owner, repo, branch: 'main' };
+        }
+      } catch {}
+      return { owner: '', repo: '', branch: 'main' };
+    }
+
+    function utf8ToBase64(str) {
+      return btoa(unescape(encodeURIComponent(str)));
+    }
 
     const GEMINI_VISION_MODELS = [
       { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Latest Default)' },
@@ -1062,6 +1107,44 @@
       const [copiedLink, setCopiedLink] = useState(false);
       const jsonInputRef = useRef(null);
 
+      // GitHub Pages Live Publish (`data.json`) State
+      const [ghConfig, setGhConfig] = useState(() => {
+        const detected = detectGitHubRepoFromUrl();
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_GH_CONFIG);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return {
+              owner: parsed.owner || detected.owner,
+              repo: parsed.repo || detected.repo,
+              branch: parsed.branch || 'main',
+              token: parsed.token || '',
+            };
+          }
+        } catch {}
+        return { owner: detected.owner, repo: detected.repo, branch: 'main', token: '' };
+      });
+      const [isPublishing, setIsPublishing] = useState(false);
+      const [publishError, setPublishError] = useState('');
+      const [showGhHelp, setShowGhHelp] = useState(false);
+      const [remoteSyncState, setRemoteSyncState] = useState('checking'); // 'checking' | 'live' | 'unpublished' | 'local'
+      const [lastPublishedAt, setLastPublishedAt] = useState(() => {
+        try {
+          return localStorage.getItem(STORAGE_KEY_LAST_PUBLISHED) || '';
+        } catch {
+          return '';
+        }
+      });
+      const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(() => {
+        try {
+          const localTs = localStorage.getItem(STORAGE_KEY_LOCAL_UPDATED) || '';
+          const pubTs = localStorage.getItem(STORAGE_KEY_LAST_PUBLISHED) || '';
+          return Boolean(localTs && (!pubTs || localTs > pubTs));
+        } catch {
+          return false;
+        }
+      });
+
       // Family / Coach Edit PIN (Persisted in localStorage)
       const [savedPin, setSavedPin] = useState(() => {
         try {
@@ -1159,6 +1242,165 @@
           localStorage.setItem(STORAGE_KEY_STANDARDS, JSON.stringify(standards));
         } catch {}
       }, [standards]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY_GH_CONFIG, JSON.stringify(ghConfig));
+        } catch {}
+      }, [ghConfig]);
+
+      const markLocalEdit = () => {
+        if (workspaceMode !== 'shared') return;
+        const now = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED, now);
+        } catch {}
+        setHasUnpublishedChanges(true);
+        setRemoteSyncState('unpublished');
+      };
+
+      // Fetch published `./data.json` on load so all visitors see the latest published swims
+      const loadPublishedDataJson = async (forceApply = false) => {
+        try {
+          const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) {
+            setRemoteSyncState(hasUnpublishedChanges ? 'unpublished' : 'local');
+            return false;
+          }
+          const remote = await res.json();
+          const remoteUpdated = remote.updatedAt || '';
+          const localUpdated = localStorage.getItem(STORAGE_KEY_LOCAL_UPDATED) || '';
+          const shouldApply = forceApply || !localUpdated || (remoteUpdated && remoteUpdated >= localUpdated);
+
+          if (shouldApply) {
+            if (Array.isArray(remote.sharedRaces) && remote.sharedRaces.length > 0) {
+              setSharedRaces(remote.sharedRaces);
+            }
+            if (Array.isArray(remote.standards) && remote.standards.length > 0) {
+              setStandards(
+                remote.standards.map((item) => {
+                  const catalogMatch = EVENT_CATALOG.find((c) => c.event === item.event);
+                  return {
+                    ...catalogMatch,
+                    ...item,
+                    jan2027Mts: item.jan2027Mts !== undefined ? item.jan2027Mts : (catalogMatch?.jan2027Mts || ''),
+                    sgMts: item.sgMts !== undefined ? item.sgMts : (catalogMatch?.sgMts || ''),
+                  };
+                })
+              );
+            }
+            if (remoteUpdated) {
+              try {
+                localStorage.setItem(STORAGE_KEY_LAST_PUBLISHED, remoteUpdated);
+                localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED, remoteUpdated);
+              } catch {}
+              setLastPublishedAt(remoteUpdated);
+            }
+            setHasUnpublishedChanges(false);
+            setRemoteSyncState('live');
+          } else {
+            setRemoteSyncState('unpublished');
+          }
+          return true;
+        } catch {
+          setRemoteSyncState(hasUnpublishedChanges ? 'unpublished' : 'local');
+          return false;
+        }
+      };
+
+      useEffect(() => {
+        loadPublishedDataJson(false);
+      }, []);
+
+      const handlePublishToGitHub = async () => {
+        setPublishError('');
+        if (!canEditActiveWorkspace) {
+          setIsShareModalOpen(true);
+          showToast(`Enter Family PIN (${savedPin || DEFAULT_FAMILY_PIN}) to unlock publishing.`);
+          return;
+        }
+
+        const owner = ghConfig.owner.trim();
+        const repo = ghConfig.repo.trim();
+        const branch = ghConfig.branch.trim() || 'main';
+        const token = ghConfig.token.trim();
+
+        if (!owner || !repo || !token) {
+          setIsShareModalOpen(true);
+          setPublishError('Enter your GitHub Username, Repository Name, and Personal Access Token below to publish.');
+          return;
+        }
+
+        setIsPublishing(true);
+        try {
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data.json`;
+          const headers = {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          };
+
+          // 1. Check if data.json already exists to get its SHA
+          let existingSha = null;
+          const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
+            method: 'GET',
+            headers,
+          });
+
+          if (getRes.ok) {
+            const existingFile = await getRes.json();
+            existingSha = existingFile.sha;
+          } else if (getRes.status !== 404) {
+            const errBody = await getRes.json().catch(() => ({}));
+            throw new Error(errBody.message || `GitHub read error (${getRes.status}). Check repo name & token.`);
+          }
+
+          // 2. Commit updated data.json
+          const nowIso = new Date().toISOString();
+          const payload = {
+            version: 2,
+            updatedAt: nowIso,
+            sharedRaces,
+            standards,
+          };
+
+          const putBody = {
+            message: `Update swim records (${sharedRaces.length} races) - ${nowIso.slice(0, 10)}`,
+            content: utf8ToBase64(JSON.stringify(payload, null, 2)),
+            branch,
+          };
+          if (existingSha) putBody.sha = existingSha;
+
+          const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(putBody),
+          });
+
+          if (!putRes.ok) {
+            const errBody = await putRes.json().catch(() => ({}));
+            throw new Error(
+              errBody.message ||
+                `GitHub publish failed (${putRes.status}). Ensure your token has "Contents: Read and write" access.`
+            );
+          }
+
+          try {
+            localStorage.setItem(STORAGE_KEY_LAST_PUBLISHED, nowIso);
+            localStorage.setItem(STORAGE_KEY_LOCAL_UPDATED, nowIso);
+          } catch {}
+          setLastPublishedAt(nowIso);
+          setHasUnpublishedChanges(false);
+          setRemoteSyncState('live');
+          setPublishError('');
+          showToast('Published to GitHub! Everyone with your link will see the updates in ~1 minute.');
+        } catch (err) {
+          setPublishError(err.message || 'Failed to publish to GitHub.');
+          setIsShareModalOpen(true);
+        } finally {
+          setIsPublishing(false);
+        }
+      };
 
       const canEditActiveWorkspace = isPinUnlocked;
 
@@ -1334,7 +1576,8 @@
             if (Array.isArray(parsed.sharedRaces)) setSharedRaces(parsed.sharedRaces);
             if (Array.isArray(parsed.personalRaces)) setPersonalRaces(parsed.personalRaces);
             if (Array.isArray(parsed.standards)) setStandards(parsed.standards);
-            showToast('Restored tracker data from JSON backup!');
+            markLocalEdit();
+            showToast('Restored tracker data from JSON backup! Tap Publish to GitHub to share live.');
             setIsShareModalOpen(false);
           } catch {
             showToast('Invalid JSON backup file.');
@@ -1535,6 +1778,7 @@
         setStandards((prev) =>
           prev.map((s) => (s.event === eventName ? updatedObj : s))
         );
+        markLocalEdit();
         setEditingEvent(null);
         showToast(`Saved ${eventName} (${activeStandardShortLabel}) cutoffs`);
       };
@@ -1588,13 +1832,14 @@
         const isNewPb = entry.valid && parsedSec !== null && (prevSec === undefined || parsedSec < prevSec);
 
         setRaces((prev) => [...prev, entry]);
+        markLocalEdit();
         setIsAddModalOpen(false);
         setNewSwim((prev) => ({ ...prev, time: '', notes: '' }));
 
         if (isNewPb) {
-          showToast(`NEW ${entry.course} PB Saved! ${entry.event}: ${formattedTime}`);
+          showToast(`NEW ${entry.course} PB Saved! Tap "Publish to GitHub" so others see it.`);
         } else {
-          showToast(`Saved ${entry.event} (${formattedTime}) to Tracker!`);
+          showToast(`Saved ${entry.event} (${formattedTime})! Tap "Publish to GitHub" to update live link.`);
         }
       };
 
@@ -1639,6 +1884,7 @@
         if (workspaceMode === 'shared') {
           setSharedRaces(INITIAL_RACES);
           setStandards(EVENT_CATALOG);
+          markLocalEdit();
           showToast('Restored baseline 97 races & official SNAG 2026 / Jan 2027 MTS cutoffs');
         } else {
           setPersonalRaces([]);
@@ -1860,15 +2106,16 @@ Return ONLY a valid JSON array of objects with these exact keys:
         }
 
         setRaces((prev) => [...prev, ...newEntries]);
+        markLocalEdit();
         uploadedImages.forEach((img) => URL.revokeObjectURL(img.previewUrl));
         setUploadedImages([]);
         setStagedSwims([]);
         setIsAddModalOpen(false);
 
         if (newPbCount > 0) {
-          showToast(`Saved ${newEntries.length} swim(s) including ${newPbCount} NEW Lifetime PB(s)!`);
+          showToast(`Saved ${newEntries.length} swim(s) (${newPbCount} NEW PB)! Tap "Publish to GitHub" to share live.`);
         } else {
-          showToast(`Saved ${newEntries.length} swim(s) to Tracker!`);
+          showToast(`Saved ${newEntries.length} swim(s)! Tap "Publish to GitHub" so others see them.`);
         }
       };
 
@@ -1922,13 +2169,38 @@ Return ONLY a valid JSON array of objects with these exact keys:
 
                 {/* Primary Action Buttons */}
                 <div className="flex flex-wrap items-center gap-2">
+                  {canEditActiveWorkspace && (
+                    <button
+                      onClick={handlePublishToGitHub}
+                      disabled={isPublishing}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer ${
+                        hasUnpublishedChanges
+                          ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20'
+                          : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/40'
+                      }`}
+                      title="Publish your latest swims to GitHub so everyone with the link sees them"
+                    >
+                      {isPublishing ? (
+                        <Icons.Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Icons.CloudUpload className="w-4 h-4" />
+                      )}
+                      <span>
+                        {isPublishing
+                          ? 'Publishing...'
+                          : hasUnpublishedChanges
+                          ? 'Publish Updates'
+                          : 'Publish to GitHub'}
+                      </span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setIsShareModalOpen(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/90 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 transition cursor-pointer"
-                    title="Share link, Family PIN & JSON backup"
+                    title="Share link, GitHub Publish setup, Family PIN & JSON backup"
                   >
                     <Icons.Share2 className="w-4 h-4" />
-                    <span>Share / Backup</span>
+                    <span>Share / Sync</span>
                   </button>
                   <button
                     onClick={handleExportCsv}
@@ -1995,27 +2267,27 @@ Return ONLY a valid JSON array of objects with these exact keys:
                     <>
                       <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
                         <Icons.ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-200 font-medium">Family / Coach Editor Unlocked</span>
-                      </div>
-                      <button
-                        onClick={handleLockGuestMode}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
-                      >
-                        <Icons.Lock className="w-3.5 h-3.5" />
-                        <span>Lock</span>
-                      </button>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-400 hidden md:inline">Guest View (Read-Only)</span>
-                      <button
-                        onClick={() => setIsShareModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-sm transition cursor-pointer"
-                      >
-                        <Icons.Key className="w-3.5 h-3.5" />
-                        <span>Unlock Editing (Family PIN)</span>
-                      </button>
-                    </div>
+                  {remoteSyncState === 'live' && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-medium">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <span>Published Live on GitHub</span>
+                    </span>
+                  )}
+                  {remoteSyncState === 'unpublished' && (
+                    <button
+                      type="button"
+                      onClick={handlePublishToGitHub}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/40 font-semibold hover:bg-amber-500/25 transition cursor-pointer"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                      <span>Unpublished Edits — Tap to Publish</span>
+                    </button>
+                  )}
+                  {(remoteSyncState === 'local' || remoteSyncState === 'checking') && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-medium">
+                      <Icons.HardDrive className="w-3 h-3 text-teal-400" />
+                      <span>{remoteSyncState === 'checking' ? 'Checking GitHub...' : 'Saved in Browser'}</span>
+                    </span>
                   )}
                 </div>
               </div>
@@ -3287,19 +3559,19 @@ Return ONLY a valid JSON array of objects with these exact keys:
             </div>
           )}
 
-          {/* MODAL: SHARE LINK, FAMILY PIN & JSON BACKUP */}
+          {/* MODAL: SHARE LINK, PUBLISH TO GITHUB, FAMILY PIN & JSON BACKUP */}
           {isShareModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
-              <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+              <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-auto">
                 <div className="px-5 py-4 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
                       <Icons.Share2 className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-white">Share, Family PIN &amp; Backup</h3>
+                      <h3 className="text-base font-bold text-white">Share, Publish to GitHub &amp; Backup</h3>
                       <p className="text-[11px] text-slate-400">
-                        GitHub Pages Static Edition — 100% browser-based
+                        Push live updates to your GitHub Pages link via data.json
                       </p>
                     </div>
                   </div>
@@ -3311,18 +3583,152 @@ Return ONLY a valid JSON array of objects with these exact keys:
                   </button>
                 </div>
 
-                <div className="p-5 space-y-5 text-xs sm:text-sm">
+                <div className="p-5 space-y-4 text-xs sm:text-sm max-h-[82vh] overflow-y-auto">
                   {/* 1. Family / Coach Edit PIN */}
-                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                        {canEditActiveWorkspace ? (
-                          <Icons.Unlock className="w-3.5 h-3.5 text-emerald-400" />
-                        ) : (
-                          <Icons.Lock className="w-3.5 h-3.5 text-amber-400" />
-                        )}
-                        <span>1. Family / Coach Edit Unlock</span>
+                  {/* 2. Publish Live to GitHub (data.json) */}
+                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                        <Icons.CloudUpload className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>2. Publish Live to GitHub (data.json)</span>
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowGhHelp((v) => !v)}
+                        className="text-[11px] text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer"
+                      >
+                        {showGhHelp ? 'Hide Setup Steps' : 'How to get Token?'}
+                      </button>
+                    </div>
+
+                    {showGhHelp && (
+                      <ol className="text-[11px] text-slate-300 bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-1.5 list-decimal list-inside">
+                        <li>Open <strong>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>.</li>
+                        <li>Click <strong>Generate new token</strong>, choose <strong>Only select repositories</strong>, and select your tracker repo.</li>
+                        <li>Under <strong>Repository permissions → Contents</strong>, set access to <strong>Read and write</strong>.</li>
+                        <li>Generate &amp; paste the token below (saved only on this device).</li>
+                      </ol>
+                    )}
+
+                    {publishError && (
+                      <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
+                        <Icons.AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{publishError}</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">GitHub Username</label>
+                        <input
+                          type="text"
+                          value={ghConfig.owner}
+                          onChange={(e) => setGhConfig({ ...ghConfig, owner: e.target.value })}
+                          placeholder="username"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Repository Name</label>
+                        <input
+                          type="text"
+                          value={ghConfig.repo}
+                          onChange={(e) => setGhConfig({ ...ghConfig, repo: e.target.value })}
+                          placeholder="swim-tracker"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-400 mb-1">Branch</label>
+                        <input
+                          type="text"
+                          value={ghConfig.branch}
+                          onChange={(e) => setGhConfig({ ...ghConfig, branch: e.target.value })}
+                          placeholder="main"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-400 mb-1">
+                        GitHub Personal Access Token (Stored only in your browser)
+                      </label>
+                      <input
+                        type="password"
+                        value={ghConfig.token}
+                        onChange={(e) => setGhConfig({ ...ghConfig, token: e.target.value })}
+                        placeholder="github_pat_..."
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-emerald-500/40 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await loadPublishedDataJson(true);
+                          showToast(ok ? 'Loaded latest published records from GitHub!' : 'No published data.json found yet.');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
+                      >
+                        <Icons.RefreshCw className="w-3.5 h-3.5" />
+                        <span>Pull Latest</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isPublishing}
+                        onClick={handlePublishToGitHub}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 cursor-pointer"
+                      >
+                        {isPublishing ? (
+                          <>
+                            <Icons.Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Publishing...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Icons.CloudUpload className="w-3.5 h-3.5" />
+                            <span>Publish Updates to GitHub</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    {lastPublishedAt && (
+                      <p className="text-[11px] text-emerald-300/80">
+                        Last published: <span className="font-mono">{new Date(lastPublishedAt).toLocaleString()}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 3. Share Link Box */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      3. Share Web Link
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={typeof window !== 'undefined' ? window.location.href : ''}
+                        className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-300 font-mono truncate"
+                      />
+                      <button
+                        onClick={handleCopyShareUrl}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold shrink-0 cursor-pointer"
+                      >
+                        {copiedLink ? <Icons.Check className="w-4 h-4" /> : <Icons.Copy className="w-4 h-4" />}
+                        <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 4. JSON Backup & Restore (Transfer between devices) */}
+                  <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                    <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      4. Local JSON Backup &amp; Restore
+                    </span>
                       <span className="px-2 py-0.5 rounded-full bg-slate-900 text-amber-200 font-mono text-[11px]">
                         Default PIN: {savedPin || DEFAULT_FAMILY_PIN}
                       </span>
