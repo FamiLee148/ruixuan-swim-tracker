@@ -497,24 +497,24 @@
     // ============================================================================
 
     const EVENT_CATALOG = [
-      { event: '50m Free', stroke: 'Freestyle', distance: 50, jan2027Mts: '0:37.40', sgMts: '0:33.25', qldQt: '0:31.50' },
-      { event: '100m Free', stroke: 'Freestyle', distance: 100, jan2027Mts: '1:20.84', sgMts: '1:11.86', qldQt: '1:08.50' },
-      { event: '200m Free', stroke: 'Freestyle', distance: 200, jan2027Mts: '2:57.49', sgMts: '2:37.77', qldQt: '2:27.00' },
-      { event: '400m Free', stroke: 'Freestyle', distance: 400, jan2027Mts: '6:14.76', sgMts: '5:33.12', qldQt: '5:08.00' },
-      { event: '800m Free', stroke: 'Freestyle', distance: 800, jan2027Mts: '12:59.80', sgMts: '11:33.16', qldQt: '10:35.00' },
-      { event: '1500m Free', stroke: 'Freestyle', distance: 1500, jan2027Mts: '22:58.94', sgMts: '22:58.94', qldQt: '20:15.00' },
-      { event: '50m Back', stroke: 'Backstroke', distance: 50, jan2027Mts: '0:42.99', sgMts: '0:38.21', qldQt: '0:36.80' },
-      { event: '100m Back', stroke: 'Backstroke', distance: 100, jan2027Mts: '1:32.97', sgMts: '1:22.64', qldQt: '1:18.50' },
-      { event: '200m Back', stroke: 'Backstroke', distance: 200, jan2027Mts: '3:21.16', sgMts: '2:58.81', qldQt: '2:48.00' },
-      { event: '50m Breast', stroke: 'Breaststroke', distance: 50, jan2027Mts: '0:47.81', sgMts: '0:42.50', qldQt: '0:41.50' },
-      { event: '100m Breast', stroke: 'Breaststroke', distance: 100, jan2027Mts: '1:44.21', sgMts: '1:32.63', qldQt: '1:29.50' },
-      { event: '200m Breast', stroke: 'Breaststroke', distance: 200, jan2027Mts: '3:46.00', sgMts: '3:20.89', qldQt: '3:12.00' },
-      { event: '50m Fly', stroke: 'Butterfly', distance: 50, jan2027Mts: '0:39.88', sgMts: '0:35.45', qldQt: '0:34.20' },
-      { event: '100m Fly', stroke: 'Butterfly', distance: 100, jan2027Mts: '1:28.67', sgMts: '1:18.82', qldQt: '1:16.50' },
-      { event: '200m Fly', stroke: 'Butterfly', distance: 200, jan2027Mts: '3:23.03', sgMts: '3:00.47', qldQt: '2:52.00' },
-      { event: '100m Medley', stroke: 'IM', distance: 100, jan2027Mts: '', sgMts: '', qldQt: '' },
-      { event: '200m Medley', stroke: 'IM', distance: 200, jan2027Mts: '3:18.63', sgMts: '2:56.56', qldQt: '2:46.00' },
-      { event: '400m Medley', stroke: 'IM', distance: 400, jan2027Mts: '7:14.82', sgMts: '6:24.21', qldQt: '5:52.00' },
+      { event: '50m Free', stroke: 'Freestyle', distance: 50, jan2027Mts: '0:37.40', sgMts: '0:33.25', qldQt: '0:30.14', qldScQt: '0:29.55' },
+      { event: '100m Free', stroke: 'Freestyle', distance: 100, jan2027Mts: '1:20.84', sgMts: '1:11.86', qldQt: '1:05.11', qldScQt: '1:03.83' },
+      { event: '200m Free', stroke: 'Freestyle', distance: 200, jan2027Mts: '2:57.49', sgMts: '2:37.77', qldQt: '2:16.12', qldScQt: '2:13.45' },
+      { event: '400m Free', stroke: 'Freestyle', distance: 400, jan2027Mts: '6:14.76', sgMts: '5:33.12', qldQt: '4:45.42', qldScQt: '4:39.82' },
+      { event: '800m Free', stroke: 'Freestyle', distance: 800, jan2027Mts: '12:59.80', sgMts: '11:33.16', qldQt: '9:48.61', qldScQt: '9:37.07' },
+      { event: '1500m Free', stroke: 'Freestyle', distance: 1500, jan2027Mts: '22:58.94', sgMts: '22:58.94', qldQt: '18:39.82', qldScQt: '18:17.86' },
+      { event: '50m Back', stroke: 'Backstroke', distance: 50, jan2027Mts: '0:42.99', sgMts: '0:38.21', qldQt: '0:35.52', qldScQt: '0:34.82' },
+      { event: '100m Back', stroke: 'Backstroke', distance: 100, jan2027Mts: '1:32.97', sgMts: '1:22.64', qldQt: '1:14.76', qldScQt: '1:13.30' },
+      { event: '200m Back', stroke: 'Backstroke', distance: 200, jan2027Mts: '3:21.16', sgMts: '2:58.81', qldQt: '2:38.07', qldScQt: '2:34.97' },
+      { event: '50m Breast', stroke: 'Breaststroke', distance: 50, jan2027Mts: '0:47.81', sgMts: '0:42.50', qldQt: '0:38.91', qldScQt: '0:38.15' },
+      { event: '100m Breast', stroke: 'Breaststroke', distance: 100, jan2027Mts: '1:44.21', sgMts: '1:32.63', qldQt: '1:24.31', qldScQt: '1:22.66' },
+      { event: '200m Breast', stroke: 'Breaststroke', distance: 200, jan2027Mts: '3:46.00', sgMts: '3:20.89', qldQt: '2:59.44', qldScQt: '2:55.92' },
+      { event: '50m Fly', stroke: 'Butterfly', distance: 50, jan2027Mts: '0:39.88', sgMts: '0:35.45', qldQt: '0:33.14', qldScQt: '0:32.49' },
+      { event: '100m Fly', stroke: 'Butterfly', distance: 100, jan2027Mts: '1:28.67', sgMts: '1:18.82', qldQt: '1:12.70', qldScQt: '1:11.27' },
+      { event: '200m Fly', stroke: 'Butterfly', distance: 200, jan2027Mts: '3:23.03', sgMts: '3:00.47', qldQt: '2:37.63', qldScQt: '2:34.54' },
+      { event: '100m Medley', stroke: 'IM', distance: 100, jan2027Mts: '', sgMts: '', qldQt: '', qldScQt: '' },
+      { event: '200m Medley', stroke: 'IM', distance: 200, jan2027Mts: '3:18.63', sgMts: '2:56.56', qldQt: '2:35.62', qldScQt: '2:32.57' },
+      { event: '400m Medley', stroke: 'IM', distance: 400, jan2027Mts: '7:14.82', sgMts: '6:24.21', qldQt: '5:42.54', qldScQt: '5:35.83' },
     ];
 
     const INITIAL_RACES = [
@@ -626,7 +626,7 @@
 
     const STORAGE_KEY_RACES = 'ruixuan_swim_tracker_races_v1';
     const STORAGE_KEY_PERSONAL_RACES = 'ruixuan_swim_tracker_personal_races_v1';
-    const STORAGE_KEY_STANDARDS = 'ruixuan_swim_tracker_standards_v2';
+    const STORAGE_KEY_STANDARDS = 'ruixuan_swim_tracker_standards_v3';
     const STORAGE_KEY_PIN = 'ruixuan_swim_tracker_pin_v1';
     const STORAGE_KEY_GEMINI = 'ruixuan_swim_tracker_gemini_key_v1';
     const STORAGE_KEY_GEMINI_MODEL = 'ruixuan_swim_tracker_gemini_model_v1';
@@ -1163,16 +1163,22 @@
 
       const canEditActiveWorkspace = isPinUnlocked;
 
-      // Active qualifying benchmark: 'jan2027Mts' | 'sgMts' (SNAG 2026 MTS 13-14Y Female)
+      // Active qualifying benchmark: 'jan2027Mts' | 'sgMts' (SNAG 2026 MTS 13-14Y F) | 'qldQt' (QLD Champs 2027 14Y F)
       const [activeStandardKey, setActiveStandardKey] = useState('jan2027Mts');
       const activeStandardShortLabel =
-        activeStandardKey === 'jan2027Mts' ? 'Jan 2027 SS MTS' : 'SNAG 2026 MTS';
+        activeStandardKey === 'jan2027Mts'
+          ? 'Jan 2027 SS MTS'
+          : activeStandardKey === 'sgMts'
+          ? 'SNAG 2026 MTS'
+          : 'QLD 2027 (14Y F)';
       const activeStandardFullLabel =
         activeStandardKey === 'jan2027Mts'
           ? 'Jan 2027 Swim Series MTS (13–14Y)'
-          : 'SNAG 2026 MTS (13–14Y Female)';
+          : activeStandardKey === 'sgMts'
+          ? 'SNAG 2026 MTS (13–14Y Female)'
+          : 'Queensland Championships 2027 QT (14Y Female)';
 
-      // Persistent State for Shared Races, Personal Races & Standards
+      // Persistent State for Races & Standards (localStorage + GitHub data.json)
       const [sharedRaces, setSharedRaces] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY_RACES);
@@ -1215,6 +1221,8 @@
                   ...item,
                   jan2027Mts: item.jan2027Mts !== undefined ? item.jan2027Mts : (catalogMatch?.jan2027Mts || ''),
                   sgMts: item.sgMts !== undefined ? item.sgMts : (catalogMatch?.sgMts || ''),
+                  qldQt: item.qldQt !== undefined ? item.qldQt : (catalogMatch?.qldQt || ''),
+                  qldScQt: item.qldScQt !== undefined ? item.qldScQt : (catalogMatch?.qldScQt || ''),
                 };
               });
             }
@@ -1364,6 +1372,8 @@
                     ...item,
                     jan2027Mts: item.jan2027Mts !== undefined ? item.jan2027Mts : (catalogMatch?.jan2027Mts || ''),
                     sgMts: item.sgMts !== undefined ? item.sgMts : (catalogMatch?.sgMts || ''),
+                    qldQt: item.qldScQt !== undefined ? (item.qldQt || '') : (catalogMatch?.qldQt || ''),
+                    qldScQt: item.qldScQt !== undefined ? item.qldScQt : (catalogMatch?.qldScQt || ''),
                   };
                 })
               );
@@ -1653,14 +1663,17 @@
           const lcmPbObj = validLcm[0] || null;
           const scmPbObj = validScm[0] || null;
 
-          const activeStdStr = std[activeStandardKey] || '';
+          const qldCourseStr = courseFilter === 'SCM' ? (std.qldScQt || '') : (std.qldQt || '');
+          const activeStdStr =
+            activeStandardKey === 'qldQt' ? qldCourseStr : (std[activeStandardKey] || '');
           const activeStdSec = parseTimeToSeconds(activeStdStr);
-          const qldSec = parseTimeToSeconds(std.qldQt);
+          const qldSec = parseTimeToSeconds(qldCourseStr);
 
           const activePbObj = courseFilter === 'LCM' ? lcmPbObj : scmPbObj;
           const activeGap = activePbObj && activeStdSec !== null ? Number((activePbObj.seconds - activeStdSec).toFixed(2)) : null;
           const qldGap = activePbObj && qldSec !== null ? Number((activePbObj.seconds - qldSec).toFixed(2)) : null;
-          const lcmActiveGap = lcmPbObj && activeStdSec !== null ? Number((lcmPbObj.seconds - activeStdSec).toFixed(2)) : null;
+          const lcmStdSec = parseTimeToSeconds(std[activeStandardKey] || '');
+          const lcmActiveGap = lcmPbObj && lcmStdSec !== null ? Number((lcmPbObj.seconds - lcmStdSec).toFixed(2)) : null;
 
           let status = 'NO_TIME';
           if (activePbObj) {
@@ -1682,6 +1695,7 @@
             activePbObj,
             activeStdStr,
             activeStdSec,
+            qldCourseStr,
             qldSec,
             activeGap,
             qldGap,
@@ -1744,7 +1758,9 @@
         const firstSeconds = points[0].seconds;
         const totalDrop = Number((firstSeconds - minSec).toFixed(2));
         const stdObj = standards.find((s) => s.event === chartEvent);
-        const standardSeconds = stdObj ? parseTimeToSeconds(stdObj[activeStandardKey]) : null;
+        const stdField =
+          activeStandardKey === 'qldQt' && chartCourse === 'SCM' ? 'qldScQt' : activeStandardKey;
+        const standardSeconds = stdObj ? parseTimeToSeconds(stdObj[stdField]) : null;
 
         return {
           points,
@@ -1799,9 +1815,10 @@
           showToast(`Enter Family PIN (${savedPin || DEFAULT_FAMILY_PIN}) to unlock editing.`);
           return;
         }
+        const qldField = courseFilter === 'SCM' ? 'qldScQt' : 'qldQt';
         setEditingEvent(row.event);
-        setEditTargetVal(row[activeStandardKey] || '');
-        setEditQldVal(row.qldQt || '');
+        setEditTargetVal(activeStandardKey === 'qldQt' ? (row[qldField] || '') : (row[activeStandardKey] || ''));
+        setEditQldVal(row[qldField] || '');
       };
 
       const saveEditStandard = (eventName) => {
@@ -1809,16 +1826,20 @@
         const parsedQld = editQldVal.trim() === '' ? '' : formatSecondsToSwimTime(parseTimeToSeconds(editQldVal));
 
         if (editTargetVal.trim() !== '' && parsedTarget === '—') {
-          showToast(`Invalid ${activeStandardShortLabel} format. Use m:ss.00 (e.g., 0:37.40).`);
+          showToast(`Invalid ${activeStandardShortLabel} format. Use m:ss.00 (e.g., 0:30.14).`);
           return;
         }
         if (editQldVal.trim() !== '' && parsedQld === '—') {
-          showToast('Invalid QLD QT time format. Use m:ss.00 (e.g., 0:31.50).');
+          showToast('Invalid QLD 2027 QT time format. Use m:ss.00 (e.g., 0:30.14).');
           return;
         }
 
+        const qldField = courseFilter === 'SCM' ? 'qldScQt' : 'qldQt';
         const existingObj = standards.find((s) => s.event === eventName);
-        const updatedObj = { ...existingObj, [activeStandardKey]: parsedTarget, qldQt: parsedQld };
+        const updatedObj =
+          activeStandardKey === 'qldQt'
+            ? { ...existingObj, [qldField]: parsedTarget }
+            : { ...existingObj, [activeStandardKey]: parsedTarget, [qldField]: parsedQld };
 
         setStandards((prev) =>
           prev.map((s) => (s.event === eventName ? updatedObj : s))
@@ -2405,7 +2426,9 @@ Return ONLY a valid JSON array of objects with these exact keys:
                   <p className="text-xs text-emerald-400/80 mt-1">
                     {activeStandardKey === 'jan2027Mts'
                       ? '13–14Y Girls LCM (SNAG + 12.5%)'
-                      : '56th SNAG 2026 (13–14Y Female)'}
+                      : activeStandardKey === 'sgMts'
+                      ? '56th SNAG 2026 (13–14Y Female)'
+                      : 'QLD Champs 2027 (14Y Female LC)'}
                   </p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -2416,7 +2439,7 @@ Return ONLY a valid JSON array of objects with these exact keys:
               <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 flex items-start justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Within 0:03.00 of MTS
+                    {activeStandardKey === 'qldQt' ? 'Within 0:03.00 of QT' : 'Within 0:03.00 of MTS'}
                   </p>
                   <p className="text-2xl sm:text-3xl font-bold text-teal-300 mt-1.5 font-mono">
                     {kpis.closeCount}
@@ -2527,7 +2550,7 @@ Return ONLY a valid JSON array of objects with these exact keys:
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs">
+                    <div className="inline-flex flex-wrap rounded-xl bg-slate-950 p-1 border border-slate-800 text-xs">
                       <button
                         onClick={() => {
                           setActiveStandardKey('jan2027Mts');
@@ -2553,6 +2576,19 @@ Return ONLY a valid JSON array of objects with these exact keys:
                         }`}
                       >
                         SNAG 2026 MTS (13–14Y F)
+                      </button>
+                      <button
+                        onClick={() => {
+                          setActiveStandardKey('qldQt');
+                          setEditingEvent(null);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
+                          activeStandardKey === 'qldQt'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        QLD Champs 2027 (14Y F)
                       </button>
                     </div>
 
@@ -2580,10 +2616,20 @@ Return ONLY a valid JSON array of objects with these exact keys:
                         </th>
                         <th className="py-3.5 px-3 font-semibold hidden lg:table-cell">Meet &amp; Date</th>
                         <th className="py-3.5 px-3 font-semibold text-right">{activeStandardShortLabel}</th>
-                        <th className="py-3.5 px-3 font-semibold text-right">Gap to MTS</th>
+                        <th className="py-3.5 px-3 font-semibold text-right">
+                          {activeStandardKey === 'qldQt' ? 'Gap to QLD QT' : 'Gap to MTS'}
+                        </th>
                         <th className="py-3.5 px-3 font-semibold text-center">Status</th>
-                        <th className="py-3.5 px-3 font-semibold text-right hidden sm:table-cell">QLD 13Y QT</th>
-                        <th className="py-3.5 px-3 font-semibold text-right hidden xl:table-cell">Gap to QLD</th>
+                        {activeStandardKey !== 'qldQt' && (
+                          <th className="py-3.5 px-3 font-semibold text-right hidden sm:table-cell">
+                            QLD 2027 (14Y F)
+                          </th>
+                        )}
+                        {activeStandardKey !== 'qldQt' && (
+                          <th className="py-3.5 px-3 font-semibold text-right hidden xl:table-cell">
+                            Gap to QLD
+                          </th>
+                        )}
                         <th className="py-3.5 px-3 font-semibold text-center">Edit</th>
                       </tr>
                     </thead>
@@ -2670,6 +2716,70 @@ Return ONLY a valid JSON array of objects with these exact keys:
                                 <span className="text-slate-600">—</span>
                               )}
                             </td>
+
+                            <td className="py-3 px-3 text-center">
+                              {row.status === 'QUALIFIED' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                  <Icons.CheckCircle2 className="w-3 h-3" /> QUALIFIED
+                                </span>
+                              )}
+                              {row.status === 'CLOSE' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                  <Icons.Clock className="w-3 h-3" /> CLOSE
+                                </span>
+                              )}
+                              {row.status === 'IN_PROGRESS' && (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                  IN PROGRESS
+                                </span>
+                              )}
+                              {row.status === 'LOGGED' && (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+                                  PB SET
+                                </span>
+                              )}
+                              {row.status === 'NO_TIME' && (
+                                <span className="text-[11px] text-slate-600">No Time</span>
+                              )}
+                            </td>
+
+                            {activeStandardKey !== 'qldQt' && (
+                              <td className="py-3 px-3 text-right font-mono text-slate-400 hidden sm:table-cell">
+                                {isEditing ? (
+                                  <input
+                                    type="text"
+                                    value={editQldVal}
+                                    onChange={(e) => setEditQldVal(e.target.value)}
+                                    placeholder="m:ss.00"
+                                    className="w-20 px-2 py-1 text-right rounded bg-slate-950 border border-teal-500 text-xs text-white font-mono focus:outline-none"
+                                  />
+                                ) : row.qldCourseStr ? (
+                                  row.qldCourseStr
+                                ) : (
+                                  <span className="text-slate-600">—</span>
+                                )}
+                              </td>
+                            )}
+
+                            {activeStandardKey !== 'qldQt' && (
+                              <td className="py-3 px-3 text-right font-mono text-xs hidden xl:table-cell">
+                                {row.qldGap !== null ? (
+                                  <span
+                                    className={
+                                      row.qldGap <= 0
+                                        ? 'text-emerald-400 font-semibold'
+                                        : row.qldGap <= 3.0
+                                        ? 'text-amber-300'
+                                        : 'text-slate-500'
+                                    }
+                                  >
+                                    {formatGapTime(row.qldGap)}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-600">—</span>
+                                )}
+                              </td>
+                            )}
 
                             <td className="py-3 px-3 text-center">
                               {row.status === 'QUALIFIED' && (
